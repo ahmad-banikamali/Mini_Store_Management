@@ -6,26 +6,18 @@ import (
 )
 
 type Product struct {
-	id    int
-	name  string
-	price int
-	stock int
-}
-
-func (p *Product) Price() int {
-	return p.price
+	ID    int    `json:"id"`
+	Name  string `json:"name"`
+	Price int    `json:"price"`
+	Stock int    `json:"stock"`
 }
 
 func (p *Product) SetPrice(price int) bool {
 	if price <= 0 {
 		return false
 	}
-	p.price = price
+	p.Price = price
 	return true
-}
-
-func (p *Product) Name() string {
-	return p.name
 }
 
 func (p *Product) SetName(name string) bool {
@@ -33,32 +25,24 @@ func (p *Product) SetName(name string) bool {
 	if len(name) == 0 {
 		return false
 	}
-	p.name = name
+	p.Name = name
 	return true
-}
-
-func (p *Product) ID() int {
-	return p.id
-}
-
-func (p *Product) Stock() int {
-	return p.stock
 }
 
 func (p *Product) SetStock(stock int) bool {
 	if stock < 0 {
 		return false
 	}
-	p.stock = stock
+	p.Stock = stock
 	return true
 }
 
 func NewProduct(id int, name string, price int, stock int) (Product, error) {
 	product := Product{
-		name:  strings.TrimSpace(name),
-		price: price,
-		stock: stock,
-		id:    id,
+		Name:  strings.TrimSpace(name),
+		Price: price,
+		Stock: stock,
+		ID:    id,
 	}
 	err := product.Validate()
 	if err != nil {
@@ -69,16 +53,16 @@ func NewProduct(id int, name string, price int, stock int) (Product, error) {
 }
 
 func (p *Product) Validate() error {
-	if p.id <= 0 {
+	if p.ID <= 0 {
 		return errors.New("invalid product id")
 	}
-	if len(strings.TrimSpace(p.name)) == 0 {
+	if len(strings.TrimSpace(p.Name)) == 0 {
 		return errors.New("name is empty")
 	}
-	if p.price <= 0 {
+	if p.Price <= 0 {
 		return errors.New("price is less than or equal to 0")
 	}
-	if p.stock < 0 {
+	if p.Stock < 0 {
 		return errors.New("stock is less than 0")
 	}
 	return nil

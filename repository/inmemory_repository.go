@@ -29,7 +29,7 @@ func (r *Repository) Add(p model.Product) error {
 		return err
 	}
 
-	i := r.FindProductIndex(p.ID())
+	i := r.FindProductIndex(p.ID)
 	if i != -1 {
 		return errors.New("product already exists")
 	}
@@ -39,7 +39,7 @@ func (r *Repository) Add(p model.Product) error {
 
 func (r *Repository) FindProductIndex(id int) int {
 	return slices.IndexFunc(r.products, func(product model.Product) bool {
-		return product.ID() == id
+		return product.ID == id
 	})
 }
 
@@ -63,11 +63,11 @@ func (r *Repository) IncreaseStock(id int, quantity int) error {
 		return errors.New("quantity must be positive")
 	}
 
-	if quantity > math.MaxInt-r.products[i].Stock() {
+	if quantity > math.MaxInt-r.products[i].Stock {
 		return errors.New("quantity is so great")
 	}
 
-	ok := r.products[i].SetStock(r.products[i].Stock() + quantity)
+	ok := r.products[i].SetStock(r.products[i].Stock + quantity)
 	if !ok {
 		return errors.New("change stock failed")
 	}
@@ -84,11 +84,11 @@ func (r *Repository) DecreaseStock(id int, quantity int) error {
 		return errors.New("quantity must be positive")
 	}
 
-	if quantity > r.products[i].Stock() {
+	if quantity > r.products[i].Stock {
 		return errors.New("quantity is greater than the stock")
 	}
 
-	ok := r.products[i].SetStock(r.products[i].Stock() - quantity)
+	ok := r.products[i].SetStock(r.products[i].Stock - quantity)
 	if !ok {
 		return errors.New("change stock failed")
 	}
@@ -106,19 +106,19 @@ func (r *Repository) Purchase(id int, quantity int) (int, error) {
 	}
 
 	product := r.products[i]
-	if quantity > product.Stock() {
+	if quantity > product.Stock {
 		return 0, errors.New("quantity is greater than the stock")
 	}
 
-	if quantity > math.MaxInt/product.Price() {
+	if quantity > math.MaxInt/product.Price {
 		return 0, errors.New("total price overflow")
 	}
 
-	ok := r.products[i].SetStock(r.products[i].Stock() - quantity)
+	ok := r.products[i].SetStock(r.products[i].Stock - quantity)
 	if !ok {
 		return 0, errors.New("change stock failed")
 	}
-	return quantity * product.Price(), nil
+	return quantity * product.Price, nil
 }
 
 func (r *Repository) Remove(id int) error {
@@ -127,7 +127,7 @@ func (r *Repository) Remove(id int) error {
 		return errors.New("product not found")
 	}
 
-	if r.products[i].Stock() != 0 {
+	if r.products[i].Stock != 0 {
 		return errors.New("product stock is not zero")
 	}
 

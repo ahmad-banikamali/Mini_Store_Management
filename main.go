@@ -1,31 +1,23 @@
 package main
 
 import (
-	"Mini_Store_Management/model"
+	"Mini_Store_Management/handler"
 	"Mini_Store_Management/repository"
-	"fmt"
+	"log"
+	"net/http"
 )
 
 func main() {
-	p, e := model.NewProduct(10, "A", 1, 2)
-	if e != nil {
-		fmt.Printf("Error creating product: %s\n", e.Error())
-		return
+	mux := NewServerMux()
+	if err := http.ListenAndServe(":8080", mux); err != nil {
+		log.Fatalln(err.Error())
 	}
-	r := repository.NewRepository()
-	err := r.Add(p)
-	if err != nil {
-		fmt.Println(err)
-	}
-	id, e := r.FindByID(10)
-	if e != nil {
-		fmt.Printf("Error finding product: %s\n", e.Error())
-	}
+}
 
-	e = r.Remove(10)
-	if e != nil {
-		fmt.Printf("Error removing product: %s\n", e.Error())
-	}
-
-	fmt.Println(id)
+func NewServerMux() *http.ServeMux {
+	repo := repository.NewRepository()
+	productHandler := handler.NewProductHandler(repo)
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /products", productHandler.GetProducts)
+	return mux
 }

@@ -50,8 +50,8 @@ func TestListProducts(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if got.Stock() != 1 {
-		t.Errorf("repository stock = %d, want 1", got.Stock())
+	if got.Stock != 1 {
+		t.Errorf("repository stock = %d, want 1", got.Stock)
 	}
 }
 
@@ -140,7 +140,7 @@ func TestIncreaseStock(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if id.Stock() != 3 {
+	if id.Stock != 3 {
 		t.Error("Product does not match")
 	}
 }
@@ -163,7 +163,7 @@ func TestIncreaseStockInvalidQuantity(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if id.Stock() != 1 {
+	if id.Stock != 1 {
 		t.Error("Product does not match")
 	}
 }
@@ -188,7 +188,7 @@ func TestDecreaseStock(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if id.Stock() != 1 {
+	if id.Stock != 1 {
 		t.Error("Product does not match")
 	}
 }
@@ -211,7 +211,7 @@ func TestDecreaseStockInsufficientStock(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if id.Stock() != 2 {
+	if id.Stock != 2 {
 		t.Error("Product does not match")
 	}
 }
@@ -237,7 +237,7 @@ func TestPurchase(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if id.Stock() != 2 {
+	if id.Stock != 2 {
 		t.Error("Product does not match")
 	}
 }
@@ -265,7 +265,7 @@ func TestPurchaseInsufficientStock(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if id.Stock() != 4 {
+	if id.Stock != 4 {
 		t.Error("Product does not match")
 	}
 }

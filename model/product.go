@@ -54,16 +54,29 @@ func NewProduct(id int, name string, price int, stock int) (Product, error) {
 
 func (p *Product) Validate() error {
 	if p.ID <= 0 {
-		return errors.New("invalid product id")
+		return ProductErrorInvalidID
 	}
 	if len(strings.TrimSpace(p.Name)) == 0 {
-		return errors.New("name is empty")
+		return ProductErrorInvalidName
 	}
 	if p.Price <= 0 {
-		return errors.New("price is less than or equal to 0")
+		return ProductErrorInvalidPrice
 	}
 	if p.Stock < 0 {
-		return errors.New("stock is less than 0")
+		return ProductErrorInvalidStock
 	}
 	return nil
 }
+
+var ProductErrorInvalidStock = errors.New("invalid stock")
+var ProductErrorInvalidPrice = errors.New("invalid price")
+var ProductErrorInvalidName = errors.New("invalid product name")
+var ProductErrorInvalidID = errors.New("invalid product id")
+var ProductErrorDuplicateID = errors.New("product already exists")
+var ProductErrorNotFound = errors.New("product not found")
+var ProductErrorInvalidQuantity = errors.New("quantity must be positive")
+var ProductErrorLargeQuantity = errors.New("quantity is greater than the stock")
+var ProductErrorOverflowQuantity = errors.New("quantity is so great")
+var ProductErrorOverflowPrice = errors.New("total price overflow")
+var ProductErrorInvalidRemoval = errors.New("product stock is not zero")
+var ProductErrorChangeStock = errors.New("change stock failed")

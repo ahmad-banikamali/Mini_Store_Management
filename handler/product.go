@@ -1,16 +1,18 @@
 package handler
 
 import (
+	"Mini_Store_Management/model"
 	"Mini_Store_Management/repository"
 	"encoding/json"
+	"errors"
 	"net/http"
 )
 
 type ProductHandler struct {
-	repo repository.Repository
+	repo *repository.Repository
 }
 
-func NewProductHandler(repo repository.Repository) ProductHandler {
+func NewProductHandler(repo *repository.Repository) ProductHandler {
 	return ProductHandler{repo}
 }
 
@@ -27,5 +29,43 @@ func (handler ProductHandler) GetProducts(w http.ResponseWriter, r *http.Request
 	if err != nil {
 		w.WriteHeader(http.StatusInternalServerError)
 		return
+	}
+}
+
+func (handler ProductHandler) AddProduct(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+	decoder := json.NewDecoder(r.Body)
+	var x model.Product
+	err := decoder.Decode(&x)
+	if err != nil {
+		http.Error(w, "invalid request body", http.StatusBadRequest)
+		return
+	}
+	err = handler.repo.Add(x)
+	if err != nil {
+		mapProductErrorToHttpCode(err, w)
+		return
+	}
+	w.WriteHeader(http.StatusCreated)
+}
+
+func mapProductErrorToHttpCode(err error, w http.ResponseWriter) {
+	switch {
+	case errors.Is(err, model.ProductErrorDuplicateID):
+		w.WriteHeader(http.StatusConflict)
+	case errors.Is(err, model.ProductErrorInvalidID):
+		w.WriteHeader(http.StatusBadRequest)
+	case errors.Is(err, model.ProductErrorNotFound):
+		w.WriteHeader(http.StatusNotFound)
+	case errors.Is(err, model.ProductErrorInvalidPrice):
+		w.WriteHeader(http.StatusBadRequest)
+	case errors.Is(err, model.ProductErrorInvalidStock):
+		w.WriteHeader(http.StatusBadRequest)
+	case errors.Is(err, model.ProductErrorInvalidName):
+		w.WriteHeader(http.StatusBadRequest)
+	case errors.Is(err, model.ProductErrorInvalidQuantity):
+		w.WriteHeader(http.StatusBadRequest)
+	default:
+		w.WriteHeader(http.StatusInternalServerError)
 	}
 }

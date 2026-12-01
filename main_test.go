@@ -4,11 +4,14 @@ import (
 	"Mini_Store_Management/handler"
 	"Mini_Store_Management/model"
 	"Mini_Store_Management/repository"
+	"bytes"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"testing"
 )
+
+var sample, _ = model.NewProduct(1, "a", 1, 1)
 
 func TestHandlerRouting(t *testing.T) {
 	mux := NewServerMux()
@@ -27,11 +30,7 @@ func TestProductHandler(t *testing.T) {
 	request := httptest.NewRequest(http.MethodGet, "/products", nil)
 	response := httptest.NewRecorder()
 	repo := repository.NewRepository()
-	product, e := model.NewProduct(1, "a", 1, 1)
-	if e != nil {
-		t.Fatal(e)
-	}
-	e = repo.Add(product)
+	e := repo.Add(sample)
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -52,8 +51,124 @@ func TestProductHandler(t *testing.T) {
 		t.Fatalf("expected 1 product, got %d", len(res))
 	}
 
-	if res[0].ID != product.ID || res[0].Name != product.Name || res[0].Stock != product.Stock || res[0].Price != product.Price {
-		t.Errorf("handler returned wrong body: got %v want %v", res, product)
+	if res[0].ID != sample.ID || res[0].Name != sample.Name || res[0].Stock != sample.Stock || res[0].Price != sample.Price {
+		t.Errorf("handler returned wrong body: got %v want %v", res, sample)
 	}
 
+}
+
+func TestAddProduct(t *testing.T) {
+	mux := NewServerMux()
+	product := addProduct(t, mux)
+
+	request := httptest.NewRequest(http.MethodGet, "/products", nil)
+	response := httptest.NewRecorder()
+	mux.ServeHTTP(response, request)
+	if response.Code != http.StatusOK {
+		t.Errorf("handler returned wrong status code: got %v want %v", response.Code, http.StatusOK)
+	}
+	var res []model.Product
+	e := json.NewDecoder(response.Body).Decode(&res)
+	if e != nil {
+		t.Fatal(e)
+	}
+	if len(res) != 1 {
+		t.Fatalf("expected 1 product, got %d", len(res))
+	}
+	if res[0] != product {
+		t.Errorf("handler returned wrong body: got %v want %v", res, product)
+	}
+}
+
+func addProduct(t *testing.T, mux *http.ServeMux) model.Product {
+	marshal, err := json.Marshal(sample)
+	if err != nil {
+		t.Fatal(err)
+	}
+	n := bytes.NewReader(marshal)
+	request := httptest.NewRequest(http.MethodPost, "/products", n)
+	response := httptest.NewRecorder()
+	mux.ServeHTTP(response, request)
+	want := http.StatusCreated
+	if response.Code != want {
+		t.Errorf("handler returned wrong status code: got %v want %v", response.Code, want)
+	}
+	return sample
+}
+
+func TestAddProductInvalid(t *testing.T) {
+	cases := []struct {
+		Name       string
+		product    model.Product
+		addProduct bool
+		httpCode   int
+	}{
+		{
+			Name: "empty name",
+			product: model.Product{
+				ID:    1,
+				Price: 1,
+				Stock: 2,
+			},
+			httpCode: http.StatusBadRequest,
+		},
+		{
+			Name: "duplicate id",
+			product: model.Product{
+				ID:    sample.ID,
+				Name:  "different",
+				Price: 10,
+				Stock: 5,
+			},
+			addProduct: true,
+			httpCode:   http.StatusConflict,
+		},
+	}
+
+	for _, c := range cases {
+		t.Run(c.Name, func(t *testing.T) {
+			mux := NewServerMux()
+			cp := make([]model.Product, 0)
+			if c.addProduct {
+				p := addProduct(t, mux)
+				cp = append(cp, p)
+			}
+			marshal, err := json.Marshal(c.product)
+			if err != nil {
+				t.Fatal(err)
+			}
+			n := bytes.NewReader(marshal)
+			request := httptest.NewRequest(http.MethodPost, "/products", n)
+			response := httptest.NewRecorder()
+			mux.ServeHTTP(response, request)
+			if response.Code != c.httpCode {
+				t.Errorf("handler returned wrong status code: got %v want %v", response.Code, c.httpCode)
+			}
+			checkProductNotChanged(t, mux, cp)
+		})
+	}
+
+}
+
+func checkProductNotChanged(t *testing.T, mux *http.ServeMux, current []model.Product) {
+	request := httptest.NewRequest(http.MethodGet, "/products", nil)
+	response := httptest.NewRecorder()
+	mux.ServeHTTP(response, request)
+	if response.Code != http.StatusOK {
+		t.Errorf("handler returned wrong status code: got %v want %v", response.Code, http.StatusOK)
+	}
+	var res []model.Product
+	err := json.NewDecoder(response.Body).Decode(&res)
+	if err != nil {
+		t.Errorf("handler returned unexpected err: got %v want %v", err, nil)
+	}
+	if len(res) != len(current) {
+		t.Errorf("handler returned wrong length: got %v want %v", len(res), len(current))
+	}
+
+	for i := 0; i < len(res); i++ {
+		if res[i] != current[i] {
+			t.Errorf("handler returned wrong body: got %v want %v", res, current)
+		}
+	}
 }

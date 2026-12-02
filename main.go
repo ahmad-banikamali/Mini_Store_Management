@@ -20,5 +20,6 @@ func NewServerMux() *http.ServeMux {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /products", productHandler.GetProducts)
 	mux.HandleFunc("POST /products", productHandler.AddProduct)
+	mux.HandleFunc("GET /products/{id}", productHandler.GetProductByID)
 	return mux
 }

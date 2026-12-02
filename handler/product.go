@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"strconv"
 )
 
 type ProductHandler struct {
@@ -26,6 +27,27 @@ func (handler ProductHandler) GetProducts(w http.ResponseWriter, r *http.Request
 	}
 	w.WriteHeader(http.StatusOK)
 	_, err = w.Write(productsJson)
+	if err != nil {
+		w.WriteHeader(http.StatusInternalServerError)
+		return
+	}
+}
+
+func (handler ProductHandler) GetProductByID(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+	id := r.PathValue("id")
+	idNum, err := strconv.Atoi(id)
+	if err != nil || idNum < 0 {
+		w.WriteHeader(http.StatusBadRequest)
+		return
+	}
+	p, err := handler.repo.FindByID(idNum)
+	if err != nil {
+		mapProductErrorToHttpCode(err, w)
+		return
+	}
+
+	err = json.NewEncoder(w).Encode(p)
 	if err != nil {
 		w.WriteHeader(http.StatusInternalServerError)
 		return

@@ -6,6 +6,7 @@ import (
 	"Mini_Store_Management/repository"
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -164,11 +165,73 @@ func checkProductNotChanged(t *testing.T, mux *http.ServeMux, current []model.Pr
 	}
 	if len(res) != len(current) {
 		t.Errorf("handler returned wrong length: got %v want %v", len(res), len(current))
-	}
-
-	for i := 0; i < len(res); i++ {
-		if res[i] != current[i] {
-			t.Errorf("handler returned wrong body: got %v want %v", res, current)
+	} else {
+		for i := 0; i < len(res); i++ {
+			if res[i] != current[i] {
+				t.Errorf("handler returned wrong body: got %v want %v", res, current)
+			}
 		}
 	}
+
+}
+
+func TestGetProductByID(t *testing.T) {
+	cases := []struct {
+		Name       string
+		id         string
+		addProduct bool
+		httpCode   int
+	}{
+		{
+			Name:       "existing product",
+			addProduct: true,
+			id:         "1",
+			httpCode:   http.StatusOK,
+		},
+		{
+			Name:       "non-existing product",
+			addProduct: true,
+			id:         "2",
+			httpCode:   http.StatusNotFound,
+		},
+		{
+			Name:     "invalid id negative",
+			id:       "-1",
+			httpCode: http.StatusBadRequest,
+		},
+		{
+			Name:     "invalid id characters",
+			id:       "abc",
+			httpCode: http.StatusBadRequest,
+		},
+	}
+
+	for _, c := range cases {
+		t.Run(c.Name, func(t *testing.T) {
+			mux := NewServerMux()
+			var addedProduct model.Product
+			if c.addProduct {
+				addedProduct = addProduct(t, mux)
+			}
+			request := httptest.NewRequest(http.MethodGet, fmt.Sprintf("/products/%s", c.id), nil)
+			response := httptest.NewRecorder()
+			mux.ServeHTTP(response, request)
+
+			if response.Code != c.httpCode {
+				t.Errorf("handler returned wrong status code: got %v want %v", response.Code, c.httpCode)
+			}
+			if http.StatusOK == response.Code {
+				var res model.Product
+				e := json.NewDecoder(response.Body).Decode(&res)
+				if e != nil {
+					t.Fatal(e)
+				}
+				if res != addedProduct {
+					t.Errorf("handler returned wrong body: got %v want %v", res, addedProduct)
+				}
+			}
+
+		})
+	}
+
 }
